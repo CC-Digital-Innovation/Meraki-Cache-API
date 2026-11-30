@@ -4,12 +4,15 @@ import dotenv
 import meraki
 from loguru import logger
 
+from cache import cache_data
+
 
 # Load environment variables.
 dotenv.load_dotenv()
 MERAKI_API_KEY = os.getenv("MERAKI_API_KEY")
 MERAKI_ORG_ID = os.getenv("MERAKI_ORG_ID")
 
+# Connect to the Meraki Dashboard API.
 MERAKI_DASHBOARD = meraki.DashboardAPI(api_key=MERAKI_API_KEY, output_log=False)
 
 
@@ -19,7 +22,7 @@ def get_org_appliance_uplink_status():
             organizationId=MERAKI_ORG_ID,
             total_pages='all'
         )
-        # TODO: Cache this data
+        cache_data("org_appliance_uplink_status", response)
         return response
     except meraki.APIError as e:
         logger.error(f"Error fetching data from Meraki Dashboard: {e}")
@@ -32,7 +35,7 @@ def get_org_wireless_ssids_statuses_by_device():
             organizationId=MERAKI_ORG_ID,
             total_pages='all'
         )
-        # TODO: Cache this data
+        cache_data("org_wireless_ssids_statuses_by_device", response)
         return response
     except meraki.APIError as e:
         logger.error(f"Error fetching data from Meraki Dashboard: {e}")
@@ -50,7 +53,7 @@ def get_org_devices_availabilities():
             organizationId=MERAKI_ORG_ID,
             total_pages='all'
         )
-        # TODO: Cache this data
+        cache_data("org_devices_availabilities", response)
         return response
     except meraki.APIError as e:
         logger.error(f"Error fetching data from Meraki Dashboard: {e}")
@@ -64,7 +67,7 @@ def get_org_devices_availabilities_change_history():
             organizationId=MERAKI_ORG_ID,
             total_pages='all'
         )
-        # TODO: Cache this data
+        cache_data("org_devices_availabilities_change_history", response)
         return response
     except meraki.APIError as e:
         logger.error(f"Error fetching data from Meraki Dashboard: {e}")
@@ -78,7 +81,7 @@ def get_org_wireless_devices_channel_util_by_device():
             organizationId=MERAKI_ORG_ID,
             total_pages='all'
         )
-        # TODO: Cache this data
+        cache_data("org_wireless_devices_channel_util_by_device", response)
         return response
     except meraki.APIError as e:
         logger.error(f"Error fetching data from Meraki Dashboard: {e}")
@@ -91,7 +94,7 @@ def get_org_wireless_devices_ethernet_statuses():
             organizationId=MERAKI_ORG_ID,
             total_pages='all'
         )
-        # TODO: Cache this data
+        cache_data("org_wireless_devices_ethernet_statuses", response)
         return response
     except meraki.APIError as e:
         logger.error(f"Error fetching data from Meraki Dashboard: {e}")
@@ -105,7 +108,7 @@ def get_org_wireless_devices_packet_loss_by_device():
             organizationId=MERAKI_ORG_ID,
             total_pages='all'
         )
-        # TODO: Cache this data
+        cache_data("org_wireless_devices_packet_loss_by_device", response)
         return response
     except meraki.APIError as e:
         logger.error(f"Error fetching data from Meraki Dashboard: {e}")
@@ -119,7 +122,7 @@ def get_org_wireless_devices_packet_loss_by_device():
 #             organizationId=MERAKI_ORG_ID,
 #             total_pages='all'
 #         )
-#         # TODO: Cache this data
+#         cache_data("org_appliance_devices_system_util_by_interval", response)
 #         return response
 #     except meraki.APIError as e:
 #         logger.error(f"Error fetching data from Meraki Dashboard: {e}")
@@ -133,7 +136,7 @@ def get_org_appliance_uplinks_usage_by_network():
             organizationId=MERAKI_ORG_ID,
             total_pages='all'
         )
-        # TODO: Cache this data
+        cache_data("org_appliance_uplinks_usage_by_network", response)
         return response
     except meraki.APIError as e:
         logger.error(f"Error fetching data from Meraki Dashboard: {e}")
@@ -148,7 +151,7 @@ def get_org_networks():
             organizationId=MERAKI_ORG_ID,
             total_pages='all'
         )
-        # TODO: Cache this data
+        cache_data("org_networks", response)
         return response
     except meraki.APIError as e:
         logger.error(f"Error fetching data from Meraki Dashboard: {e}")
@@ -161,7 +164,7 @@ def get_org_switch_ports_by_switch():
             organizationId=MERAKI_ORG_ID,
             total_pages='all'
         )
-        # TODO: Cache this data
+        cache_data("org_switch_ports_by_switch", response)
         return response
     except meraki.APIError as e:
         logger.error(f"Error fetching data from Meraki Dashboard: {e}")
@@ -176,7 +179,7 @@ def get_org_devices_uplinks_loss_and_latency():
             organizationId=MERAKI_ORG_ID,
             total_pages='all'
         )
-        # TODO: Cache this data
+        cache_data("org_devices_uplinks_loss_and_latency", response)
         return response
     except meraki.APIError as e:
         logger.error(f"Error fetching data from Meraki Dashboard: {e}")
@@ -190,7 +193,7 @@ def get_org_devices_uplinks_usage_by_network():
             timespan=3600,  # the last hour
             total_pages='all'
         )
-        # TODO: Cache this data
+        cache_data("org_devices_uplinks_usage_by_network", response)
         return response
     except meraki.APIError as e:
         logger.error(f"Error fetching data from Meraki Dashboard: {e}")
