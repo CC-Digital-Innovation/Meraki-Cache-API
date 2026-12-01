@@ -7,13 +7,13 @@ from loguru import logger
 CACHE_CLIENT = valkey.Valkey()
 
 
-# Cache data
+# Cache data.
 def cache_data(key, value):
     response = CACHE_CLIENT.json().set(key, Path.root_path(), value)
     if not response:
         logger.error(f"Failed to cache data for key \"{key}\"")
 
-# Retrieve data from cache
+# Retrieve data from cache.
 def get_cached_data(key):
     response = CACHE_CLIENT.json().get(key)
     if not response:
