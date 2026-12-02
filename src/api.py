@@ -1,6 +1,7 @@
+import uvicorn
 from fastapi import FastAPI
 
-from cache import get_cached_data
+from src.cache_interface import get_cached_data
 
 
 # Instatiate FastAPI app.
@@ -65,3 +66,7 @@ def org_devices_uplinks_loss_and_latency():
 @app.get("/org_devices_uplinks_usage_by_network")
 def org_devices_uplinks_usage_by_network():
     return get_cached_data("org_devices_uplinks_usage_by_network")
+
+
+if __name__ == "__main__":
+    uvicorn.run("src.api:app", host="localhost", port=8000)
