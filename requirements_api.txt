@@ -1,0 +1,4 @@
+fastapi
+loguru
+python-dotenv
+valkey[libvalkey]
