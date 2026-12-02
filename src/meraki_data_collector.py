@@ -1,10 +1,12 @@
 import os
+import signal
+import threading
 
 import dotenv
 import meraki
 from loguru import logger
 
-from cache import cache_data
+from src.cache_interface import cache_data
 
 
 # Load environment variables.
@@ -198,3 +200,47 @@ def get_org_devices_uplinks_usage_by_network():
     except meraki.APIError as e:
         logger.error(f"Error fetching data from Meraki Dashboard: {e}")
         return None
+
+
+def cache_updater():
+    # Define the shutdown handler function.
+    shutdown_event = threading.Event()
+    def shutdown_handler(signum, frame):
+        logger.info("Shutdown signal received. Shutting down...")
+        shutdown_event.set()
+
+    # Register the handler for SIGTERM (and SIGINT for Ctrl+C).
+    signal.signal(signal.SIGTERM, shutdown_handler)
+    signal.signal(signal.SIGINT, shutdown_handler)
+
+    # Begin the logic loop that will run until a shutdown signal is received.
+    while not shutdown_event.is_set():
+        # Update cache.
+        get_org_appliance_uplink_status()
+        get_org_wireless_ssids_statuses_by_device()
+        get_org_devices_availabilities()
+        get_org_devices_availabilities_change_history()
+        get_org_wireless_devices_channel_util_by_device()
+        
+        shutdown_event.wait(timeout=1.0)  # Wait for 1 second before the next calls
+        
+        get_org_wireless_devices_ethernet_statuses()
+        get_org_wireless_devices_packet_loss_by_device()
+        get_org_appliance_uplinks_usage_by_network()
+        get_org_networks()
+        get_org_switch_ports_by_switch()
+        
+        shutdown_event.wait(timeout=1.0)  # Wait for 1 second before the next calls
+        
+        get_org_devices_uplinks_loss_and_latency()
+        get_org_devices_uplinks_usage_by_network()
+
+        # Wait for 1 minute to not overload the Meraki API with requests.
+        # Will shutdown if a signal is received during this wait.
+        shutdown_event.wait(timeout=60.0)
+
+    logger.info("Shutdown complete. Exiting.")
+
+
+if __name__ == "__main__":
+    cache_updater()
