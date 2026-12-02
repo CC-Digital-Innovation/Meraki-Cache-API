@@ -23,6 +23,7 @@ spec:
         vault.hashicorp.com/agent-inject-template-meraki-cache-api-dev: |
           {{- with secret "dev/meraki-cache-api" -}}
             export MERAKI_API_KEY="{{ .Data.data.meraki_api_key }}"
+            export MERAKI_ORG_ID="{{ .Data.data.meraki_org_id }}"
           {{- end }}
       labels:
         app: meraki-cache-api-dev
@@ -35,16 +36,87 @@ spec:
         fsGroup: 10015
         seccompProfile:
           type: RuntimeDefault
+      initContainers:
+        - name: valkey
+          restartPolicy: Always
+          image: harbor.pscp-css.support/library/valkey-patched:1.0.0-dev
+          imagePullPolicy: Always
+          args:
+            - valkey-server
+            - --save
+            - ""
+            - --appendonly
+            - "no"
+            - --maxmemory
+            - "64mb"
+            - --maxmemory-policy
+            - allkeys-lru
+          ports:
+            - name: redis
+              containerPort: 6379
+          startupProbe:
+            exec:
+              command: ["valkey-cli", "ping"]
+            periodSeconds: 2
+            failureThreshold: 30
+            timeoutSeconds: 1
+          readinessProbe:
+            exec:
+              command: ["valkey-cli", "ping"]
+            periodSeconds: 5
+            failureThreshold: 3
+            timeoutSeconds: 1
+          livenessProbe:
+            exec:
+              command: ["valkey-cli", "ping"]
+            periodSeconds: 10
+            failureThreshold: 3
+            timeoutSeconds: 1
+          resources:
+            requests:
+              cpu: 10m
+              memory: 32Mi
+            limits:
+              cpu: 100m
+              memory: 128Mi
+          securityContext:
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            capabilities:
+              drop: [ALL]
+          volumeMounts:
+            - name: data
+              mountPath: /data
+            - name: tmp
+              mountPath: /tmp
+        - name: meraki-data-collector
+          restartPolicy: Always
+          image: harbor.pscp-css.support/library/meraki_data_collector:1.0.0-dev
+          imagePullPolicy: Always
+          command: ["sh", "-c", "source /vault/secrets/meraki-cache-api-dev && python meraki_data_collector.py"]
+          securityContext:
+            readOnlyRootFilesystem: true
+            allowPrivilegeEscalation: false
+            capabilities:
+              drop: ["ALL"]
+          resources:
+            requests:
+              cpu: 50m
+              memory: 64Mi
+            limits:
+              cpu: 200m
+              memory: 256Mi
       containers:
         - name: meraki-cache-api-dev
           image: harbor.pscp-css.support/library/meraki-cache-api:1.0.0-dev
           imagePullPolicy: Always
           command: ["sh", "-c", "source /vault/secrets/meraki-cache-api-dev && python -m uvicorn src.api:app --host 0.0.0.0 --port 8080"]
           securityContext:
-            readOnlyRootFilesystem: false
+            readOnlyRootFilesystem: true
             allowPrivilegeEscalation: false
             capabilities:
               drop: ["ALL"]
           ports:
             - name: http
               containerPort: 8080
+        
