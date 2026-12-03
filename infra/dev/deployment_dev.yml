@@ -39,7 +39,7 @@ spec:
       initContainers:
         - name: valkey
           restartPolicy: Always
-          image: harbor.pscp-css.support/library/valkey-patched:1.0.0-dev
+          image: valkey/valkey-bundle@sha256:005117314f1af146684ecf55ac3d0553135917048b2572f8d0c34e41007b6cb0
           imagePullPolicy: Always
           args:
             - valkey-server
