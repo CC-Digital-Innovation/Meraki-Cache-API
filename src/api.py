@@ -1,7 +1,7 @@
 import uvicorn
 from fastapi import FastAPI
 
-from src.cache_interface import get_cached_data
+from cache_interface import get_cached_data
 
 
 # Instatiate FastAPI app.
@@ -69,4 +69,4 @@ def org_devices_uplinks_usage_by_network():
 
 
 if __name__ == "__main__":
-    uvicorn.run("src.api:app", host="localhost", port=8000)
+    uvicorn.run("api:app", host="localhost", port=8000)

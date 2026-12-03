@@ -6,7 +6,7 @@ import dotenv
 import meraki
 from loguru import logger
 
-from src.cache_interface import cache_data
+from cache_interface import cache_data
 
 
 # Load environment variables.
