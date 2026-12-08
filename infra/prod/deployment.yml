@@ -2,7 +2,7 @@ apiVersion: apps/v1
 kind: Deployment
 metadata:
   name: meraki-cache-api
-  namespace: intuit
+  namespace: internal-tooling
   labels:
     app: meraki-cache-api
 spec:
