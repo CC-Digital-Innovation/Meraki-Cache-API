@@ -1,4 +1,4 @@
-loguru
-meraki
-python-dotenv
-valkey[libvalkey]
+loguru==0.8.0
+meraki==4.7.0
+python-dotenv==1.2.4
+valkey[libvalkey]==6.2.0

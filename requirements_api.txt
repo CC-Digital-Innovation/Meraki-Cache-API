@@ -1,4 +1,4 @@
-fastapi
-loguru
-python-dotenv
-valkey[libvalkey]
+fastapi==0.165.2
+loguru==0.8.0
+python-dotenv==1.2.4
+valkey[libvalkey]==6.2.0
