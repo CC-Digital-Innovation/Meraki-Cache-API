@@ -2,7 +2,7 @@ apiVersion: apps/v1
 kind: Deployment
 metadata:
   name: meraki-cache-api-dev
-  namespace: intuit-dev
+  namespace: internal-tooling-dev
   labels:
     app: meraki-cache-api-dev
 spec:
@@ -23,7 +23,7 @@ spec:
         vault.hashicorp.com/agent-inject-template-meraki-cache-api-dev: |
           {{- with secret "dev/meraki-cache-api" -}}
             export MERAKI_API_KEY="{{ .Data.data.meraki_api_key }}"
-            export MERAKI_ORG_ID="{{ .Data.data.meraki_org_id }}"
+            export MERAKI_ORG_IDS="{{ .Data.data.meraki_org_ids }}"
           {{- end }}
       labels:
         app: meraki-cache-api-dev
@@ -48,7 +48,7 @@ spec:
             - --appendonly
             - "no"
             - --maxmemory
-            - "64mb"
+            - "500mb"
             - --maxmemory-policy
             - allkeys-lru
           ports:
@@ -84,11 +84,6 @@ spec:
             readOnlyRootFilesystem: true
             capabilities:
               drop: [ALL]
-          volumeMounts:
-            - name: data
-              mountPath: /data
-            - name: tmp
-              mountPath: /tmp
         - name: meraki-data-collector
           restartPolicy: Always
           image: harbor.pscp-css.support/library/meraki_data_collector:1.0.0-dev
@@ -119,4 +114,3 @@ spec:
           ports:
             - name: http
               containerPort: 8080
-        
