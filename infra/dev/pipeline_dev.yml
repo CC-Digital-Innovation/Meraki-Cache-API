@@ -1,0 +1,161 @@
+resources:
+  # resource for triggering pipeline; read-only
+  - name: repo-read
+    type: git
+    icon: source-repository
+    source:
+      uri: ((repo))
+      branch: ((branch))
+      username: ((git.username))
+      password: ((git.password))
+      # determines what files trigger the pipeline — must cover every input
+      # the Dockerfile COPYs (plus the Dockerfile and .dockerignore themselves)
+      paths:
+        - ((project_root))
+        - dockerfiles
+        - .dockerignore
+        - requirements_api.txt
+        - requirements_meraki_data_collector.txt
+
+  # resource for writing to repository; write-only to avoid retriggering pipeline
+  - name: bump-repo
+    type: git
+    icon: source-repository
+    source:
+      uri: ((repo))
+      branch: ((branch))
+      username: ((git.username))
+      password: ((git.password))
+
+  # resource of where to push the api image
+  - name: api-image-registry
+    type: registry-image
+    icon: lighthouse-on
+    source:
+      repository: ((harbor.repository))/((api_image))
+      username: ((harbor.username))
+      password: ((harbor.password))
+
+  # resource of where to push the data collector image
+  - name: collector-image-registry
+    type: registry-image
+    icon: lighthouse-on
+    source:
+      repository: ((harbor.repository))/((collector_image))
+      username: ((harbor.username))
+      password: ((harbor.password))
+
+  # resource for versioning
+  - name: versioning-file
+    type: semver
+    icon: numeric
+    source:
+      initial_version: 0.0.1
+      driver: git
+      uri: ((ssh_url))
+      branch: ((branch))
+      file: version
+      private_key: ((git.private_key))
+      git_user: "Concourse Bot <concourse.bot@example.com>"
+      commit_message: "bump to version %version%"
+
+
+jobs:
+  - name: build-and-push-dev-image
+    plan:
+      # Trigger the pipeline when there is an update to the "dev" branch
+      - get: repo-read
+        trigger: true
+      # Build the api and data collector images
+      - task: build-task-image
+        privileged: true
+        config:
+          platform: linux
+          image_resource:
+            type: registry-image
+            source:
+              repository: concourse/oci-build-task
+          inputs:
+            - name: repo-read
+          outputs:
+            - name: api-image
+            - name: collector-image
+          params:
+            CONTEXT: repo-read
+            UNPACK_ROOTFS: "true"
+          run:
+            path: build
+      # Get the current version and bump it
+      - get: versioning-file
+        params:
+          bump: patch
+      # Save the bumped version to a variable
+      - load_var: bumped_version
+        file: versioning-file/version
+      # Push the dev images with the bumped versions and variant tag to their respective image registry
+      - put: api-image-registry
+        no_get: true
+        params:
+          image: api-image/api-image.tar
+          version: ((.:bumped_version))-dev
+      - put: collector-image-registry
+        no_get: true
+        params:
+          image: collector-image/collector-image.tar
+          version: ((.:bumped_version))-dev
+      # Use the new dev images in the manifest file
+      - get: bump-repo
+      - task: bump-with-yq
+        config:
+          platform: linux
+          image_resource:
+            type: registry-image
+            source:
+              repository: docker.io/mikefarah/yq
+          inputs:
+            - name: bump-repo
+          outputs:
+            - name: bump-repo
+          run:
+            path: sh
+            args:
+              - -exc
+              - |
+                cd bump-repo
+                yq -ie '.spec.template.spec.containers[0].image = "((harbor.repository))/((api_image)):((.:bumped_version))-dev"' ((manifest_path))
+                yq -ie '.spec.template.spec.initContainers[1].image = "((harbor.repository))/((collector_image)):((.:bumped_version))-dev"' ((manifest_path))
+            user: root
+      # Try to commit the bumped manifest file. If there are no changes, it's ok if this fails.
+      - try:
+          task: git-commit-bumped-manifest
+          config:
+            platform: linux
+            image_resource:
+              type: registry-image
+              source:
+                repository: docker.io/alpine/git
+            inputs:
+              - name: bump-repo
+            outputs:
+              - name: bump-repo
+            run:
+              path: sh
+              args:
+                - -exc
+                - |
+                  cd bump-repo
+                  if [ -z "$(git status --porcelain 2>/dev/null)" ]; then
+                      echo "Using the same manifest as before, since there were no changes to commit."
+                      exit 1
+                  else
+                      git config --global user.email '<concourse.bot@example.com>'
+                      git config --global user.name "Concourse Bot"
+                      git add ((manifest_path))
+                      git commit -m 'bump to version ((.:bumped_version))-dev'
+                      exit 0
+                  fi
+      # Push the bumped manifest file to the repository if changes need to be made
+      - put: bump-repo
+        no_get: true
+        params:
+          repository: bump-repo
