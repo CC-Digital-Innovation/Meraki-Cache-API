@@ -1,0 +1,8 @@
+repo: https://github.com/CC-Digital-Innovation/Meraki-Cache-API
+ssh_url: git@github.com:CC-Digital-Innovation/Meraki-Cache-API.git
+branch: dev
+project_root: src
+api_image: meraki-cache-api
+collector_image: meraki-data-collector
+manifest_path: infra/dev/deployment_dev.yml
+pipeline: meraki-cache-api-dev
