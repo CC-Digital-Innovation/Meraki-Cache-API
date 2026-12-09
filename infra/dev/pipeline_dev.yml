@@ -12,8 +12,9 @@ resources:
       # the Dockerfile COPYs (plus the Dockerfile and .dockerignore themselves)
       paths:
         - ((project_root))
-        - dockerfiles
+        - dockerfiles/**
         - .dockerignore
+        - .gitignore
         - requirements_api.txt
         - requirements_meraki_data_collector.txt
 
@@ -66,7 +67,7 @@ jobs:
       # Trigger the pipeline when there is an update to the "dev" branch
       - get: repo-read
         trigger: true
-      # Build the api and data collector images
+      # Build the api image
       - task: build-task-image
         privileged: true
         config:
@@ -78,10 +79,33 @@ jobs:
           inputs:
             - name: repo-read
           outputs:
-            - name: api-image
-            - name: collector-image
+            - name: image
+          output_mapping:
+            image: api-image
           params:
             CONTEXT: repo-read
+            DOCKERFILE: repo-read/dockerfiles/api.Dockerfile
+            UNPACK_ROOTFS: "true"
+          run:
+            path: build
+      # Build the data collector image
+      - task: build-collector-image
+        privileged: true
+        config:
+          platform: linux
+          image_resource:
+            type: registry-image
+            source:
+              repository: concourse/oci-build-task
+          inputs:
+            - name: repo-read
+          outputs:
+            - name: image
+          output_mapping:
+            image: collector-image
+          params:
+            CONTEXT: repo-read
+            DOCKERFILE: repo-read/dockerfiles/meraki_data_collector.Dockerfile
             UNPACK_ROOTFS: "true"
           run:
             path: build
@@ -96,12 +120,12 @@ jobs:
       - put: api-image-registry
         no_get: true
         params:
-          image: api-image/api-image.tar
+          image: api-image/image.tar
           version: ((.:bumped_version))-dev
       - put: collector-image-registry
         no_get: true
         params:
-          image: collector-image/collector-image.tar
+          image: collector-image/image.tar
           version: ((.:bumped_version))-dev
       # Use the new dev images in the manifest file
       - get: bump-repo
