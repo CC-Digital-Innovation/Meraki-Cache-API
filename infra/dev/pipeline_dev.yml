@@ -68,7 +68,7 @@ jobs:
       - get: repo-read
         trigger: true
       # Build the api image
-      - task: build-task-image
+      - task: build-api-image
         privileged: true
         config:
           platform: linux
@@ -80,14 +80,14 @@ jobs:
             - name: repo-read
           outputs:
             - name: image
-          output_mapping:
-            image: api-image
           params:
             CONTEXT: repo-read
             DOCKERFILE: repo-read/dockerfiles/api.Dockerfile
             UNPACK_ROOTFS: "true"
           run:
             path: build
+        output_mapping:
+          image: api-image
       # Build the data collector image
       - task: build-collector-image
         privileged: true
@@ -101,14 +101,14 @@ jobs:
             - name: repo-read
           outputs:
             - name: image
-          output_mapping:
-            image: collector-image
           params:
             CONTEXT: repo-read
             DOCKERFILE: repo-read/dockerfiles/meraki_data_collector.Dockerfile
             UNPACK_ROOTFS: "true"
           run:
             path: build
+        output_mapping:
+            image: collector-image
       # Get the current version and bump it
       - get: versioning-file
         params:
