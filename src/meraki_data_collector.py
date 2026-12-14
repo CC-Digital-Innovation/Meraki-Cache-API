@@ -102,7 +102,6 @@ def get_org_wireless_devices_ethernet_statuses(org_id: str):
         return e
 
 
-# Default is over the last 7 days.
 def get_org_wireless_devices_packet_loss_by_device(org_id: str):
     try:
         response = MERAKI_DASHBOARD.wireless.getOrganizationWirelessDevicesPacketLossByDevice(
@@ -178,7 +177,8 @@ def get_org_devices_uplinks_loss_and_latency(org_id: str):
     try:
         response = MERAKI_DASHBOARD.organizations.getOrganizationDevicesUplinksLossAndLatency(
             organizationId=org_id,
-            total_pages='all'
+            total_pages='all',
+            timespan=300
         )
         cache_data(f"org_devices_uplinks_loss_and_latency_{org_id}", response)
         return response
