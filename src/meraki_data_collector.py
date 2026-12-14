@@ -29,6 +29,19 @@ def get_org_appliance_uplink_status(org_id: str):
     except meraki.APIError as e:
         logger.error(f"Error fetching data from Meraki Dashboard: {e}")
         return e
+    
+
+def get_org_uplinks_status(org_id: str):
+    try:
+        response = MERAKI_DASHBOARD.organizations.getOrganizationUplinksStatuses(
+            organizationId=org_id,
+            total_pages='all'
+        )
+        cache_data(f"org_uplinks_status_{org_id}", response)
+        return response
+    except meraki.APIError as e:
+        logger.error(f"Error fetching data from Meraki Dashboard: {e}")
+        return e
 
 
 def get_org_wireless_ssids_statuses_by_device(org_id: str):
@@ -62,26 +75,12 @@ def get_org_devices_availabilities(org_id: str):
         return e
 
 
-# Default is over the last 24 hours.
-def get_org_devices_availabilities_change_history(org_id: str):
-    try:
-        response = MERAKI_DASHBOARD.organizations.getOrganizationDevicesAvailabilitiesChangeHistory(
-            organizationId=org_id,
-            total_pages='all'
-        )
-        cache_data(f"org_devices_availabilities_change_history_{org_id}", response)
-        return response
-    except meraki.APIError as e:
-        logger.error(f"Error fetching data from Meraki Dashboard: {e}")
-        return e
-
-
-# Default is hourly interval over the last 7 days.
 def get_org_wireless_devices_channel_util_by_device(org_id: str):
     try:
         response = MERAKI_DASHBOARD.wireless.getOrganizationWirelessDevicesChannelUtilizationByDevice(
             organizationId=org_id,
-            total_pages='all'
+            total_pages='all',
+            timespan=600
         )
         cache_data(f"org_wireless_devices_channel_util_by_device_{org_id}", response)
         return response
@@ -108,7 +107,8 @@ def get_org_wireless_devices_packet_loss_by_device(org_id: str):
     try:
         response = MERAKI_DASHBOARD.wireless.getOrganizationWirelessDevicesPacketLossByDevice(
             organizationId=org_id,
-            total_pages='all'
+            total_pages='all',
+            timespan=900
         )
         cache_data(f"org_wireless_devices_packet_loss_by_device_{org_id}", response)
         return response
@@ -117,34 +117,12 @@ def get_org_wireless_devices_packet_loss_by_device(org_id: str):
         return e
 
 
-# TODO: Find endpoint to get appliance utilization (CPU + network util) or perfScore.
-# def get_org_appliance_devices_system_util_by_interval(org_id: str):
-#     try:
-#         response = MERAKI_DASHBOARD.organizations.getOrganizationDevicesSystemMemoryUsageHistoryByInterval(
-#             organizationId=org_id,
-#             total_pages='all'
-#         )
-#         response = MERAKI_DASHBOARD.wireless.getOrganizationWirelessDevicesSystemCpuLoadHistory(
-#                     organizationId=org_id,
-#                     total_pages='all'
-#         )
-#         response = MERAKI_DASHBOARD.switch.getOrganizationSwitchPortsUsageHistoryByDeviceByInterval(
-#                             organizationId=org_id,
-#                             total_pages='all'
-#         )
-#         cache_data(f"org_appliance_devices_system_util_by_interval_{org_id}", response)
-#         return response
-#     except meraki.APIError as e:
-#         logger.error(f"Error fetching data from Meraki Dashboard: {e}")
-#         return e
-
-
-# Defaults to the last 24 hours of data.
 def get_org_appliance_uplinks_usage_by_network(org_id: str):
     try:
         response = MERAKI_DASHBOARD.appliance.getOrganizationApplianceUplinksUsageByNetwork(
             organizationId=org_id,
-            total_pages='all'
+            total_pages='all',
+            timespan=300
         )
         cache_data(f"org_appliance_uplinks_usage_by_network_{org_id}", response)
         return response
@@ -179,6 +157,19 @@ def get_org_switch_ports_by_switch(org_id: str):
     except meraki.APIError as e:
         logger.error(f"Error fetching data from Meraki Dashboard: {e}")
         return e
+    
+
+def get_org_switch_ports_statuses_by_switch(org_id: str):
+    try:
+        response = MERAKI_DASHBOARD.switch.getOrganizationSwitchPortsStatusesBySwitch(
+            organizationId=org_id,
+            total_pages='all'
+        )
+        cache_data(f"org_switch_ports_statuses_by_switch_{org_id}", response)
+        return response
+    except meraki.APIError as e:
+        logger.error(f"Error fetching data from Meraki Dashboard: {e}")
+        return e
 
 
 # Might need to look up history that goes as far back as 24 hours. This
@@ -190,20 +181,6 @@ def get_org_devices_uplinks_loss_and_latency(org_id: str):
             total_pages='all'
         )
         cache_data(f"org_devices_uplinks_loss_and_latency_{org_id}", response)
-        return response
-    except meraki.APIError as e:
-        logger.error(f"Error fetching data from Meraki Dashboard: {e}")
-        return e
-
-
-def get_org_devices_uplinks_usage_by_network(org_id: str):
-    try:
-        response = MERAKI_DASHBOARD.appliance.getOrganizationApplianceUplinksUsageByNetwork(
-            organizationId=org_id,
-            timespan=3600,  # the last hour
-            total_pages='all'
-        )
-        cache_data(f"org_devices_uplinks_usage_by_network_{org_id}", response)
         return response
     except meraki.APIError as e:
         logger.error(f"Error fetching data from Meraki Dashboard: {e}")
@@ -243,7 +220,6 @@ def cache_updater():
             shutdown_event.wait(timeout=1.0)  # Wait for 1 second before the next calls
             
             get_org_devices_uplinks_loss_and_latency(org_id)
-            get_org_devices_uplinks_usage_by_network(org_id)
 
         # Wait for 1 minute to not overload the Meraki API with requests.
         # Will shutdown if a signal is received during this wait.
