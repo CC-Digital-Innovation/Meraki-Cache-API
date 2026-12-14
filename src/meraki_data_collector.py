@@ -204,9 +204,9 @@ def cache_updater():
         for org_id in MERAKI_ORG_IDS:
             # Update cache.
             get_org_appliance_uplink_status(org_id)
+            get_org_uplinks_status(org_id)
             get_org_wireless_ssids_statuses_by_device(org_id)
             get_org_devices_availabilities(org_id)
-            get_org_devices_availabilities_change_history(org_id)
             get_org_wireless_devices_channel_util_by_device(org_id)
             
             shutdown_event.wait(timeout=1.0)  # Wait for 1 second before the next calls
@@ -219,6 +219,7 @@ def cache_updater():
             
             shutdown_event.wait(timeout=1.0)  # Wait for 1 second before the next calls
             
+            get_org_switch_ports_statuses_by_switch(org_id)
             get_org_devices_uplinks_loss_and_latency(org_id)
 
         # Wait for 1 minute to not overload the Meraki API with requests.
